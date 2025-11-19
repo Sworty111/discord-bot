@@ -3,6 +3,7 @@ from discord.ext import commands
 from discord import ui, app_commands
 import os
 import asyncpg
+import asyncio
 
 intents = discord.Intents.default()
 intents.members = True
@@ -21,7 +22,6 @@ DATABASE_URL = os.getenv("DATABASE_URL")
 async def init_db():
     bot.db = await asyncpg.create_pool(DATABASE_URL)
 
-    # Таблиця для зберігання звітів
     await bot.db.execute("""
         CREATE TABLE IF NOT EXISTS reports (
             id SERIAL PRIMARY KEY,
@@ -63,7 +63,7 @@ class ReportTypeSelect(discord.ui.Select):
             )
             return
 
-        role = interaction.guild.get_role(1412186494465998956)
+        role = interaction.guild.get_role(ROLE_ID)
 
         embed = discord.Embed(
             title="👥 Оберіть учасника",
@@ -83,7 +83,7 @@ class ReportTypeView(discord.ui.View):
 
 
 # =====================================================
-#        ВИБІР УЧАСНИКА (ЛИШЕ ДЛЯ ВИДАЧІ)
+#        ВИБІР УЧАСНИКА
 # =====================================================
 class MemberByRoleSelect(discord.ui.Select):
     def __init__(self, report_type, role):
@@ -232,7 +232,6 @@ class CountModal(ui.Modal, title="Кількість предметів"):
 
     async def on_submit(self, interaction: discord.Interaction):
 
-        # 🟢 зберігаємо в базу
         await bot.db.execute("""
             INSERT INTO reports (user_id, target_id, purpose, items, count, report_type)
             VALUES ($1, $2, $3, $4, $5, $6)
@@ -297,8 +296,7 @@ async def on_ready():
 
 async def main():
     await init_db()
-    await bot.start(os.getenv(""))
+    await bot.start(os.getenv("TOKEN"))  # 🔥 ВАЖЛИВО: змінна TOKEN
 
 
-import asyncio
 asyncio.run(main())
